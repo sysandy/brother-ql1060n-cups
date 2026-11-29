@@ -1,0 +1,384 @@
+#!/usr/bin/python3
+"""
+CUPS filter for the Brother QL-1060N label printer.
+
+Converts PDF (as produced by glabels-3-batch, or by CUPS' own pdftopdf)
+into the QL raster command language and writes it to stdout, where the
+CUPS socket/usb backend delivers it to the printer.
+
+  argv: job-id user title copies options [file]
+
+Only depends on Debian packages: python3, python3-pil, poppler-utils.
+
+The job layout matches what Brother's own QL-1060N driver sends (captured
+from P-touch Editor on macOS, see tests/data/): 350-byte invalidate,
+ESC @, ESC i a 1, then per page ESC i z (flags 0x8E), ESC i M, ESC i A,
+ESC i K, ESC i d, M 2 and PackBits-compressed raster rows.  A test
+re-encodes the captured label and checks it is byte-identical.
+Multi-page jobs use form feed (0x0C) between pages and SUB (0x1A) after
+the last page, as Brother's raster command reference specifies.
+
+SPDX-License-Identifier: GPL-2.0-or-later
+"""
+
+import os
+import shlex
+import struct
+import subprocess
+import sys
+import tempfile
+
+from PIL import Image
+
+DPI = 300
+
+# ---------------------------------------------------------------------------
+# Printer model: QL-1060N
+# ---------------------------------------------------------------------------
+BYTES_PER_ROW = 162                 # 1296 dots across the head
+HEAD_DOTS = BYTES_PER_ROW * 8
+MODEL_OFFSET_R = 44                 # extra right offset for the wide QL-10xx head
+MIN_ROWS, MAX_ROWS = 295, 35433
+INVALIDATE_BYTES = 350
+
+ENDLESS, DIE_CUT = 0x0A, 0x0B
+
+# ---------------------------------------------------------------------------
+# Supported rolls.  Dots are at 300 dpi.
+#   total      - full label size (width, length); length 0 = continuous
+#   printable  - printable area (width, length)
+#   offset_r   - right offset (dots) to centre the print on the label
+#   feed       - feed margin (dots) sent with ESC i d
+# ---------------------------------------------------------------------------
+def _endless(mm, total, printable, offset_r, name):
+    return dict(name=name, mtype=ENDLESS, tape_mm=(mm, 0), total=(total, 0),
+                printable=(printable, 0), offset_r=offset_r, feed=35)
+
+
+# Every continuous roll of the same width is printed identically, so there
+# is one entry per width.  Geometry from Brother's QL raster command
+# reference (as tabulated by brother_ql).  Not usable on the QL-1060N:
+# DK-2246 (103 mm, QL-1100 series only) and DK-2251 (black/red, QL-800 only).
+ROLLS = {
+    "DK2214": _endless(12, 142, 106, 29, "12mm continuous (DK-2214)"),
+    "DK2210": _endless(29, 342, 306, 6, "29mm continuous (DK-2210, DK-2211)"),
+    "DK2225": _endless(38, 449, 413, 12, "38mm continuous (DK-2225)"),
+    "DK2223": _endless(50, 590, 554, 12, "50mm continuous (DK-2223)"),
+    "DKN5224": _endless(54, 636, 590, 0, "54mm continuous (DK-N5224)"),
+    "DK2205": _endless(62, 732, 696, 12,
+                       "62mm continuous (DK-2205, DK-2212, DK-2113, DK-2606, DK-4205, DK-4605)"),
+    "DK2243": _endless(102, 1200, 1164, 12, "102mm continuous (DK-2243)"),
+    "DK1201": dict(name="DK-1201 29x90mm address labels", mtype=DIE_CUT,
+                   tape_mm=(29, 90), total=(342, 1061), printable=(306, 991),
+                   offset_r=6, feed=0),
+}
+
+# Other DK numbers accepted for Roll=, mapped to the entry for their width.
+ROLL_ALIASES = {
+    "DK2212": "DK2205", "DK2113": "DK2205", "DK2606": "DK2205",
+    "DK4205": "DK2205", "DK4605": "DK2205", "DK2211": "DK2210",
+}
+
+# How far (dots) a page may differ from the roll before we refuse the job.
+# 36 dots = 3 mm.
+TOLERANCE = 36
+
+
+class FilterError(Exception):
+    pass
+
+
+def log(level, msg):
+    sys.stderr.write("%s: brother-ql1060n: %s\n" % (level, msg))
+    sys.stderr.flush()
+
+
+# ---------------------------------------------------------------------------
+# Raster command encoding
+# ---------------------------------------------------------------------------
+def job_header():
+    """Sequence sent once at the start of a job (as Brother's driver does)."""
+    return (b"\x00" * INVALIDATE_BYTES          # invalidate
+            + b"\x1B\x40"                       # ESC @     : initialise
+            + b"\x1B\x69\x61\x01")              # ESC i a 1 : raster mode
+
+
+def packbits(row):
+    """TIFF PackBits, as used by the QL 'M 02' compression mode."""
+    out, i, n = bytearray(), 0, len(row)
+    while i < n:
+        j = i + 1                                   # length of the run at i
+        while j < n and j - i < 128 and row[j] == row[i]:
+            j += 1
+        if j - i >= 2:
+            out += bytes([257 - (j - i), row[i]])
+            i = j
+            continue
+        j = i + 1                                   # literal block up to a run of 2+
+        while j < n and j - i < 128 and not (j + 1 < n and row[j] == row[j + 1]):
+            j += 1
+        out += bytes([j - i - 1]) + row[i:j]
+        i = j
+    return bytes(out)
+
+
+def page_commands(roll, rows, page_index, last, cut, bitmap):
+    """
+    Encode one page.  `bitmap` is a PIL mode-"1" image HEAD_DOTS wide in
+    which set bits (value 255) are dots to print, already mirrored for
+    the head.
+    """
+    if bitmap.size[0] != HEAD_DOTS:
+        raise FilterError("internal: bitmap width %d != %d" % (bitmap.size[0], HEAD_DOTS))
+    if not MIN_ROWS <= rows <= MAX_ROWS:
+        raise FilterError("label length %d dots outside %d..%d" % (rows, MIN_ROWS, MAX_ROWS))
+
+    out = bytearray()
+
+    # ESC i z : media info.  Brother's driver sends 0x8E (kind, width,
+    # length valid + recover); the 0x40 "quality" bit is not used.
+    flags = 0x80 | 0x02 | 0x04 | 0x08
+    out += b"\x1B\x69\x7A" + bytes([flags, roll["mtype"],
+                                    roll["tape_mm"][0] & 0xFF,
+                                    roll["tape_mm"][1] & 0xFF])
+    out += struct.pack("<L", rows)
+    out += bytes([0 if page_index == 0 else 1, 0])
+
+    if cut:
+        out += b"\x1B\x69\x4D\x40"                          # ESC i M : auto cut on
+        out += b"\x1B\x69\x41\x01"                          # ESC i A : cut every 1
+    out += b"\x1B\x69\x4B" + bytes([0x08 if cut else 0x00]) # ESC i K : cut at end
+    out += b"\x1B\x69\x64" + struct.pack("<H", roll["feed"])  # ESC i d : margins
+    out += b"\x4D\x02"                                      # M 2 : PackBits
+
+    raw = bitmap.tobytes()
+    for r in range(rows):
+        row = raw[r * BYTES_PER_ROW:(r + 1) * BYTES_PER_ROW]
+        # Brother's driver packs each row in independent 128-byte blocks.
+        packed = b"".join(packbits(row[k:k + 128]) for k in range(0, len(row), 128))
+        out += b"\x67\x00" + bytes([len(packed)]) + packed
+
+    out += b"\x1A" if last else b"\x0C"                     # SUB = last page, FF = next
+    return bytes(out)
+
+
+# ---------------------------------------------------------------------------
+# Geometry: rendered page -> printable bitmap for the head
+# ---------------------------------------------------------------------------
+def fit_axis(im, axis, size):
+    """Centre-crop or white-pad `im` along one axis to `size` pixels."""
+    w, h = im.size
+    cur = (w, h)[axis]
+    if cur == size:
+        return im
+    new_size = (size, h) if axis == 0 else (w, size)
+    canvas = Image.new("L", new_size, 255)
+    off = (size - cur) // 2
+    canvas.paste(im, (off, 0) if axis == 0 else (0, off))
+    return canvas
+
+
+def page_to_bitmap(page, roll, dither=False, threshold=128, fit=False, extra_margin=0):
+    """
+    `page` is an 8-bit greyscale render of one PDF page at 300 dpi.
+    Returns (bitmap for the head, rows).
+
+    fit           - continuous tape only: trim the label to its content
+                    (like P-touch Editor's auto length).  The printer's own
+                    3 mm feed margin is still added at each end.
+    extra_margin  - extra blank dots kept beyond the content at each end
+                    when fitting.
+    """
+    page = page.convert("L")
+    tw, tl = roll["total"]
+    pw, pl = roll["printable"]
+    w, h = page.size
+
+    # Rotate landscape designs (e.g. a 90x29 or 100x62 template).
+    if roll["mtype"] == DIE_CUT:
+        if abs(w - tw) > TOLERANCE and abs(h - tw) <= TOLERANCE and abs(w - tl) <= TOLERANCE:
+            page = page.transpose(Image.ROTATE_270)   # clockwise, as P-touch Editor
+    else:
+        if abs(w - tw) > TOLERANCE and abs(h - tw) <= TOLERANCE:
+            page = page.transpose(Image.ROTATE_270)   # clockwise, as P-touch Editor
+    w, h = page.size
+
+    if abs(w - tw) > TOLERANCE:
+        raise FilterError(
+            "page is %.1f mm wide but the %s roll is %d mm wide; "
+            "check the Roll option or the gLabels template"
+            % (w * 25.4 / DPI, roll["name"], roll["tape_mm"][0]))
+    if roll["mtype"] == DIE_CUT and abs(h - tl) > TOLERANCE:
+        raise FilterError(
+            "page is %.1f mm long but %s labels are %d mm long"
+            % (h * 25.4 / DPI, roll["name"], roll["tape_mm"][1]))
+
+    # Normalise to the full label, then cut away the non-printable margins.
+    page = fit_axis(page, 0, tw)
+    if roll["mtype"] == DIE_CUT:
+        page = fit_axis(page, 1, tl)
+        vmargin = (tl - pl) // 2
+    else:
+        # Continuous: the printer adds `feed` dots before and after, so drop
+        # that much from each end to keep the label the length of the page.
+        vmargin = roll["feed"]
+    hmargin = (tw - pw) // 2
+    page = page.crop((hmargin, vmargin, hmargin + pw, page.size[1] - vmargin))
+
+    if fit and roll["mtype"] == ENDLESS:
+        ink = page.point(lambda v: 255 if v < threshold else 0).getbbox()
+        if ink:
+            top = max(0, ink[1] - extra_margin)
+            bottom = min(page.size[1], ink[3] + extra_margin)
+            page = page.crop((0, top, pw, bottom))
+
+    rows = page.size[1]
+    if rows < MIN_ROWS:
+        page = fit_axis(page, 1, MIN_ROWS)   # pad very short labels
+        rows = MIN_ROWS
+    if rows > MAX_ROWS:
+        raise FilterError("label is longer than the printer maximum (%d mm)"
+                          % (MAX_ROWS * 25.4 / DPI))
+
+    # Place on the full head width, honouring the right offset.
+    head = Image.new("L", (HEAD_DOTS, rows), 255)
+    head.paste(page, (HEAD_DOTS - pw - roll["offset_r"] - MODEL_OFFSET_R, 0))
+
+    # Black -> set bit.
+    if dither:
+        bw = head.convert("1", dither=Image.FLOYDSTEINBERG)   # 0 = black
+        bits = bw.convert("L").point(lambda v: 255 - v)
+    else:
+        bits = head.point(lambda v: 255 if v < threshold else 0, mode="1")
+    bits = bits.convert("1").transpose(Image.FLIP_LEFT_RIGHT)
+    return bits, rows
+
+
+def encode_bitmaps(roll, bitmaps, cut=True):
+    """bitmaps: list of (bitmap, rows).  Returns the whole job."""
+    out = bytearray(job_header())
+    n = len(bitmaps)
+    for i, (bm, rows) in enumerate(bitmaps):
+        out += page_commands(roll, rows, i, i == n - 1, cut, bm)
+    return bytes(out)
+
+
+# ---------------------------------------------------------------------------
+# PDF rendering
+# ---------------------------------------------------------------------------
+def render_pdf(pdf_path, workdir):
+    """Render every page at 300 dpi greyscale, no anti-aliasing."""
+    prefix = os.path.join(workdir, "page")
+    cmd = ["pdftoppm", "-r", str(DPI), "-gray",
+           "-aa", "no", "-aaVector", "no", pdf_path, prefix]
+    res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    if res.returncode != 0:
+        raise FilterError("pdftoppm failed: %s" % res.stderr.decode(errors="replace").strip())
+    pages = sorted(f for f in os.listdir(workdir) if f.startswith("page") and f.endswith(".pgm"))
+    if not pages:
+        raise FilterError("document has no pages")
+    return [os.path.join(workdir, p) for p in pages]
+
+
+# ---------------------------------------------------------------------------
+# Options
+# ---------------------------------------------------------------------------
+def ppd_defaults(ppd_path):
+    opts = {}
+    if not ppd_path:
+        return opts
+    try:
+        with open(ppd_path, encoding="latin-1") as f:
+            for line in f:
+                if line.startswith("*Default") and ":" in line:
+                    k, v = line[len("*Default"):].split(":", 1)
+                    opts[k.strip()] = v.strip()
+    except OSError:
+        pass
+    return opts
+
+
+def parse_options(s):
+    opts = {}
+    try:
+        words = shlex.split(s or "")
+    except ValueError:
+        words = (s or "").split()
+    for w in words:
+        if "=" in w:
+            k, v = w.split("=", 1)
+            opts[k] = v
+        elif w.startswith("no") and len(w) > 2:
+            opts[w[2:]] = "False"
+        else:
+            opts[w] = "True"
+    return opts
+
+
+def truthy(v):
+    return str(v).lower() in ("true", "yes", "on", "1")
+
+
+# ---------------------------------------------------------------------------
+def main(argv):
+    if len(argv) not in (6, 7):
+        sys.stderr.write("usage: %s job user title copies options [file]\n" % argv[0])
+        return 1
+
+    opts = ppd_defaults(os.environ.get("PPD"))
+    opts.update(parse_options(argv[5]))
+
+    roll_key = opts.get("Roll", "DK2205").upper().replace("-", "")
+    roll_key = ROLL_ALIASES.get(roll_key, roll_key)
+    if roll_key not in ROLLS:
+        log("ERROR", "unknown Roll '%s'" % roll_key)
+        return 1
+    roll = ROLLS[roll_key]
+    cut = truthy(opts.get("BrCut", "True"))
+    dither = truthy(opts.get("BrDither", "False"))
+    fit = opts.get("BrLength", "Fit") == "Fit"
+    try:
+        extra = int(round(float(opts.get("BrEndMargin", "0").rstrip("m")) * DPI / 25.4))
+    except ValueError:
+        extra = 0
+
+    # pdftopdf has already produced the copies when it ran first.
+    try:
+        copies = max(1, int(argv[4]))
+    except ValueError:
+        copies = 1
+    if os.environ.get("CONTENT_TYPE", "application/pdf") == "application/vnd.cups-pdf":
+        copies = 1
+
+    tmp = os.environ.get("TMPDIR") or None
+    with tempfile.TemporaryDirectory(prefix="brql1060n-", dir=tmp) as work:
+        if len(argv) == 7:
+            pdf = argv[6]
+        else:
+            pdf = os.path.join(work, "in.pdf")
+            with open(pdf, "wb") as f:
+                while True:
+                    chunk = sys.stdin.buffer.read(1 << 16)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+
+        try:
+            bitmaps = []
+            for p in render_pdf(pdf, work):
+                with Image.open(p) as im:
+                    bitmaps.append(page_to_bitmap(im, roll, dither=dither, fit=fit, extra_margin=extra))
+                os.unlink(p)
+        except FilterError as e:
+            log("ERROR", str(e))
+            return 1
+
+        log("INFO", "%d label(s) x %d cop(ies) on %s" % (len(bitmaps), copies, roll["name"]))
+        data = encode_bitmaps(roll, bitmaps * copies, cut=cut)
+        sys.stdout.buffer.write(data)
+        sys.stdout.buffer.flush()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

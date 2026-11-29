@@ -1,0 +1,13 @@
+Package: brother-ql1060n-cups
+Version: 1.2.0
+Architecture: all
+Maintainer: Local build <root@localhost>
+Section: text
+Priority: optional
+Depends: cups, cups-filters, python3, python3-pil, poppler-utils
+Description: Open source CUPS driver for the Brother QL-1060N label printer
+ A native (no 32-bit libraries) CUPS filter and PPD for the Brother
+ QL-1060N.  Converts PDF, e.g. from glabels-3-batch, into the QL raster
+ command language.  Supports DK-2212 (62mm continuous film) and DK-1201
+ (29x90mm die-cut address labels).
+Installed-Size: 40

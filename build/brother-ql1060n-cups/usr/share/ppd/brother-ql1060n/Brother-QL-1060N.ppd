@@ -1,0 +1,153 @@
+*PPD-Adobe: "4.3"
+*%
+*% Brother QL-1060N - open source CUPS driver (brother-ql1060n filter)
+*% SPDX-License-Identifier: GPL-2.0-or-later
+*%
+*% The loaded roll is chosen with the Roll option (set it as the queue
+*% default with: lpadmin -p QUEUE -o Roll=DK2243).  The page size of the
+*% document decides the label length on continuous tape, so PageSize
+*% below is informational for applications' print dialogs.
+*%
+*FormatVersion: "4.3"
+*FileVersion: "1.2.0"
+*LanguageVersion: English
+*LanguageEncoding: ISOLatin1
+*PCFileName: "BRQL1060.PPD"
+*Manufacturer: "Brother"
+*Product: "(QL-1060N)"
+*ModelName: "Brother QL-1060N"
+*ShortNickName: "Brother QL-1060N (open)"
+*NickName: "Brother QL-1060N, brother-ql1060n 1.2.0"
+*1284DeviceID: "MFG:Brother;CMD:PT-CBP;MDL:QL-1060N;CLS:PRINTER;"
+*PSVersion: "(3010.000) 0"
+*LanguageLevel: "3"
+*ColorDevice: False
+*DefaultColorSpace: Gray
+*FileSystem: False
+*Throughput: "1"
+*LandscapeOrientation: Plus90
+*TTRasterizer: Type42
+*cupsVersion: 2.4
+*cupsModelNumber: 1060
+*cupsManualCopies: True
+*cupsFilter2: "application/pdf application/vnd.cups-raw 0 brother-ql1060n"
+*cupsFilter2: "application/vnd.cups-pdf application/vnd.cups-raw 0 brother-ql1060n"
+
+*OpenUI *Roll/Loaded Roll: PickOne
+*OrderDependency: 10 AnySetup *Roll
+*DefaultRoll: DK2205
+*Roll DK2214/12mm Continuous (DK-2214): ""
+*Roll DK2210/29mm Continuous (DK-2210, DK-2211): ""
+*Roll DK2225/38mm Continuous (DK-2225): ""
+*Roll DK2223/50mm Continuous (DK-2223): ""
+*Roll DKN5224/54mm Continuous (DK-N5224): ""
+*Roll DK2205/62mm Continuous (DK-2205, DK-2212, DK-2113, DK-2606, DK-4205, DK-4605): ""
+*Roll DK2243/102mm Continuous (DK-2243): ""
+*Roll DK1201/DK-1201 29x90mm Address Labels: ""
+*CloseUI: *Roll
+
+*OpenUI *BrLength/Label Length (continuous tape): PickOne
+*OrderDependency: 15 AnySetup *BrLength
+*DefaultBrLength: Fit
+*BrLength Fit/Fit to content (auto length): ""
+*BrLength Page/As designed (page length): ""
+*CloseUI: *BrLength
+
+*OpenUI *BrEndMargin/Extra margin at each end (auto length): PickOne
+*OrderDependency: 16 AnySetup *BrEndMargin
+*DefaultBrEndMargin: 0mm
+*BrEndMargin 0mm/None (printer adds 3 mm): ""
+*BrEndMargin 2mm/2 mm: ""
+*BrEndMargin 5mm/5 mm: ""
+*BrEndMargin 10mm/10 mm: ""
+*CloseUI: *BrEndMargin
+
+*OpenUI *BrCut/Cut After Each Label: Boolean
+*OrderDependency: 20 AnySetup *BrCut
+*DefaultBrCut: True
+*BrCut True/Yes: ""
+*BrCut False/No: ""
+*CloseUI: *BrCut
+
+*OpenUI *BrDither/Dither Images: Boolean
+*OrderDependency: 30 AnySetup *BrDither
+*DefaultBrDither: False
+*BrDither True/Yes (photos): ""
+*BrDither False/No (text and barcodes): ""
+*CloseUI: *BrDither
+
+*HWMargins: 4.25 8.5 4.25 8.5
+*MaxMediaWidth: "289"
+*MaxMediaHeight: "2835"
+
+*OpenUI *PageSize/Media Size: PickOne
+*OrderDependency: 40 AnySetup *PageSize
+*DefaultPageSize: DK2212_62x100
+*PageSize DK2212_62x29/62 x 29mm (DK-2212): "<</PageSize[176 82]/ImagingBBox null>>setpagedevice"
+*PageSize DK2212_62x50/62 x 50mm (DK-2212): "<</PageSize[176 142]/ImagingBBox null>>setpagedevice"
+*PageSize DK2212_62x100/62 x 100mm (DK-2212): "<</PageSize[176 283]/ImagingBBox null>>setpagedevice"
+*PageSize DK2212_62x150/62 x 150mm (DK-2212): "<</PageSize[176 425]/ImagingBBox null>>setpagedevice"
+*PageSize DK1201/29 x 90mm (DK-1201): "<</PageSize[82 255]/ImagingBBox null>>setpagedevice"
+*PageSize W12_100mm/12 x 100mm continuous: "<</PageSize[34.02 283.46]/ImagingBBox null>>setpagedevice"
+*PageSize W29_100mm/29 x 100mm continuous: "<</PageSize[82.2 283.46]/ImagingBBox null>>setpagedevice"
+*PageSize W38_100mm/38 x 100mm continuous: "<</PageSize[107.72 283.46]/ImagingBBox null>>setpagedevice"
+*PageSize W50_100mm/50 x 100mm continuous: "<</PageSize[141.73 283.46]/ImagingBBox null>>setpagedevice"
+*PageSize W54_100mm/54 x 100mm continuous: "<</PageSize[153.07 283.46]/ImagingBBox null>>setpagedevice"
+*PageSize W102_100mm/102 x 100mm continuous: "<</PageSize[289.13 283.46]/ImagingBBox null>>setpagedevice"
+*CloseUI: *PageSize
+
+*OpenUI *PageRegion: PickOne
+*OrderDependency: 40 AnySetup *PageRegion
+*DefaultPageRegion: DK2212_62x100
+*PageRegion DK2212_62x29/62 x 29mm (DK-2212): "<</PageSize[176 82]/ImagingBBox null>>setpagedevice"
+*PageRegion DK2212_62x50/62 x 50mm (DK-2212): "<</PageSize[176 142]/ImagingBBox null>>setpagedevice"
+*PageRegion DK2212_62x100/62 x 100mm (DK-2212): "<</PageSize[176 283]/ImagingBBox null>>setpagedevice"
+*PageRegion DK2212_62x150/62 x 150mm (DK-2212): "<</PageSize[176 425]/ImagingBBox null>>setpagedevice"
+*PageRegion DK1201/29 x 90mm (DK-1201): "<</PageSize[82 255]/ImagingBBox null>>setpagedevice"
+*PageRegion W12_100mm/12 x 100mm continuous: "<</PageSize[34.02 283.46]/ImagingBBox null>>setpagedevice"
+*PageRegion W29_100mm/29 x 100mm continuous: "<</PageSize[82.2 283.46]/ImagingBBox null>>setpagedevice"
+*PageRegion W38_100mm/38 x 100mm continuous: "<</PageSize[107.72 283.46]/ImagingBBox null>>setpagedevice"
+*PageRegion W50_100mm/50 x 100mm continuous: "<</PageSize[141.73 283.46]/ImagingBBox null>>setpagedevice"
+*PageRegion W54_100mm/54 x 100mm continuous: "<</PageSize[153.07 283.46]/ImagingBBox null>>setpagedevice"
+*PageRegion W102_100mm/102 x 100mm continuous: "<</PageSize[289.13 283.46]/ImagingBBox null>>setpagedevice"
+*CloseUI: *PageRegion
+
+*DefaultImageableArea: DK2212_62x100
+*ImageableArea DK2212_62x29: "4.25 8.5 171.75 73.5"
+*ImageableArea DK2212_62x50: "4.25 8.5 171.75 133.5"
+*ImageableArea DK2212_62x100: "4.25 8.5 171.75 274.5"
+*ImageableArea DK2212_62x150: "4.25 8.5 171.75 416.5"
+*ImageableArea DK1201: "4.25 8.5 77.75 246.5"
+*ImageableArea W12_100mm: "4.32 8.5 29.7 274.96"
+*ImageableArea W29_100mm: "4.32 8.5 77.88 274.96"
+*ImageableArea W38_100mm: "4.32 8.5 103.4 274.96"
+*ImageableArea W50_100mm: "4.32 8.5 137.41 274.96"
+*ImageableArea W54_100mm: "5.52 8.5 147.55 274.96"
+*ImageableArea W102_100mm: "4.32 8.5 284.81 274.96"
+
+*DefaultPaperDimension: DK2212_62x100
+*PaperDimension DK2212_62x29: "176 82"
+*PaperDimension DK2212_62x50: "176 142"
+*PaperDimension DK2212_62x100: "176 283"
+*PaperDimension DK2212_62x150: "176 425"
+*PaperDimension DK1201: "82 255"
+*PaperDimension W12_100mm: "34.02 283.46"
+*PaperDimension W29_100mm: "82.2 283.46"
+*PaperDimension W38_100mm: "107.72 283.46"
+*PaperDimension W50_100mm: "141.73 283.46"
+*PaperDimension W54_100mm: "153.07 283.46"
+*PaperDimension W102_100mm: "289.13 283.46"
+
+*VariablePaperSize: True
+*CustomPageSize True: "pop pop pop <</PageSize[5 -2 roll]/ImagingBBox null>>setpagedevice"
+*ParamCustomPageSize Width: 1 points 34 289
+*ParamCustomPageSize Height: 2 points 82 2835
+*ParamCustomPageSize WidthOffset: 3 points 0 0
+*ParamCustomPageSize HeightOffset: 4 points 0 0
+*ParamCustomPageSize Orientation: 5 int 0 0
+
+*DefaultFont: Courier
+*Font Courier: Standard "(002.004S)" Standard ROM
+*Font Helvetica: Standard "(001.006S)" Standard ROM
+*Font Times-Roman: Standard "(001.007S)" Standard ROM
+*% End of Brother-QL-1060N.ppd
