@@ -9,7 +9,7 @@
 *% below is informational for applications' print dialogs.
 *%
 *FormatVersion: "4.3"
-*FileVersion: "1.2.0"
+*FileVersion: "1.3.0"
 *LanguageVersion: English
 *LanguageEncoding: ISOLatin1
 *PCFileName: "BRQL1060.PPD"
@@ -17,7 +17,7 @@
 *Product: "(QL-1060N)"
 *ModelName: "Brother QL-1060N"
 *ShortNickName: "Brother QL-1060N (open)"
-*NickName: "Brother QL-1060N, brother-ql1060n 1.2.0"
+*NickName: "Brother QL-1060N, brother-ql1060n 1.3.0"
 *1284DeviceID: "MFG:Brother;CMD:PT-CBP;MDL:QL-1060N;CLS:PRINTER;"
 *PSVersion: "(3010.000) 0"
 *LanguageLevel: "3"
@@ -43,7 +43,20 @@
 *Roll DKN5224/54mm Continuous (DK-N5224): ""
 *Roll DK2205/62mm Continuous (DK-2205, DK-2212, DK-2113, DK-2606, DK-4205, DK-4605): ""
 *Roll DK2243/102mm Continuous (DK-2243): ""
-*Roll DK1201/DK-1201 29x90mm Address Labels: ""
+*Roll DK2246/103mm Continuous (DK-2246): ""
+*Roll DK1201/DK-1201 29x90mm Standard Address: ""
+*Roll DK1202/DK-1202 62x100mm Shipping: ""
+*Roll DK1203/DK-1203 17x87mm File Folder: ""
+*Roll DK1204/DK-1204 17x54mm Multi-Purpose: ""
+*Roll DK1207/DK-1207 58mm Round CD/DVD Film: ""
+*Roll DK1208/DK-1208 38x90mm Large Address: ""
+*Roll DK1209/DK-1209 62x29mm Small Address: ""
+*Roll DK1218/DK-1218 24mm Round: ""
+*Roll DK1219/DK-1219 12mm Round: ""
+*Roll DK1221/DK-1221 23x23mm Square: ""
+*Roll DK1240/DK-1240 102x51mm Large Multi-Purpose: ""
+*Roll DK1241/DK-1241 102x152mm Large Shipping: ""
+*Roll DK1247/DK-1247 103x164mm Large Shipping: ""
 *CloseUI: *Roll
 
 *OpenUI *BrLength/Label Length (continuous tape): PickOne
@@ -77,7 +90,7 @@
 *CloseUI: *BrDither
 
 *HWMargins: 4.25 8.5 4.25 8.5
-*MaxMediaWidth: "289"
+*MaxMediaWidth: "294"
 *MaxMediaHeight: "2835"
 
 *OpenUI *PageSize/Media Size: PickOne
@@ -88,6 +101,19 @@
 *PageSize DK2212_62x100/62 x 100mm (DK-2212): "<</PageSize[176 283]/ImagingBBox null>>setpagedevice"
 *PageSize DK2212_62x150/62 x 150mm (DK-2212): "<</PageSize[176 425]/ImagingBBox null>>setpagedevice"
 *PageSize DK1201/29 x 90mm (DK-1201): "<</PageSize[82 255]/ImagingBBox null>>setpagedevice"
+*PageSize DK1202/DK-1202 62x100mm Shipping: "<</PageSize[175.68 282.96]/ImagingBBox null>>setpagedevice"
+*PageSize DK1203/DK-1203 17x87mm File Folder: "<</PageSize[48.24 246.24]/ImagingBBox null>>setpagedevice"
+*PageSize DK1204/DK-1204 17x54mm Multi-Purpose: "<</PageSize[48.24 152.64]/ImagingBBox null>>setpagedevice"
+*PageSize DK1207/DK-1207 58mm Round CD/DVD Film: "<</PageSize[165.12 165.12]/ImagingBBox null>>setpagedevice"
+*PageSize DK1208/DK-1208 38x90mm Large Address: "<</PageSize[107.76 254.64]/ImagingBBox null>>setpagedevice"
+*PageSize DK1209/DK-1209 62x29mm Small Address: "<</PageSize[175.68 81.84]/ImagingBBox null>>setpagedevice"
+*PageSize DK1218/DK-1218 24mm Round: "<</PageSize[68.16 68.16]/ImagingBBox null>>setpagedevice"
+*PageSize DK1219/DK-1219 12mm Round: "<</PageSize[34.08 34.08]/ImagingBBox null>>setpagedevice"
+*PageSize DK1221/DK-1221 23x23mm Square: "<</PageSize[65.28 65.28]/ImagingBBox null>>setpagedevice"
+*PageSize DK1240/DK-1240 102x51mm Large Multi-Purpose: "<</PageSize[288.0 143.04]/ImagingBBox null>>setpagedevice"
+*PageSize DK1241/DK-1241 102x152mm Large Shipping: "<</PageSize[288.0 432.96]/ImagingBBox null>>setpagedevice"
+*PageSize DK1247/DK-1247 103x164mm Large Shipping: "<</PageSize[293.76 465.84]/ImagingBBox null>>setpagedevice"
+*PageSize W103_100mm/103 x 100mm continuous: "<</PageSize[293.76 283.46]/ImagingBBox null>>setpagedevice"
 *PageSize W12_100mm/12 x 100mm continuous: "<</PageSize[34.02 283.46]/ImagingBBox null>>setpagedevice"
 *PageSize W29_100mm/29 x 100mm continuous: "<</PageSize[82.2 283.46]/ImagingBBox null>>setpagedevice"
 *PageSize W38_100mm/38 x 100mm continuous: "<</PageSize[107.72 283.46]/ImagingBBox null>>setpagedevice"
@@ -104,6 +130,19 @@
 *PageRegion DK2212_62x100/62 x 100mm (DK-2212): "<</PageSize[176 283]/ImagingBBox null>>setpagedevice"
 *PageRegion DK2212_62x150/62 x 150mm (DK-2212): "<</PageSize[176 425]/ImagingBBox null>>setpagedevice"
 *PageRegion DK1201/29 x 90mm (DK-1201): "<</PageSize[82 255]/ImagingBBox null>>setpagedevice"
+*PageRegion DK1202/DK-1202 62x100mm Shipping: "<</PageSize[175.68 282.96]/ImagingBBox null>>setpagedevice"
+*PageRegion DK1203/DK-1203 17x87mm File Folder: "<</PageSize[48.24 246.24]/ImagingBBox null>>setpagedevice"
+*PageRegion DK1204/DK-1204 17x54mm Multi-Purpose: "<</PageSize[48.24 152.64]/ImagingBBox null>>setpagedevice"
+*PageRegion DK1207/DK-1207 58mm Round CD/DVD Film: "<</PageSize[165.12 165.12]/ImagingBBox null>>setpagedevice"
+*PageRegion DK1208/DK-1208 38x90mm Large Address: "<</PageSize[107.76 254.64]/ImagingBBox null>>setpagedevice"
+*PageRegion DK1209/DK-1209 62x29mm Small Address: "<</PageSize[175.68 81.84]/ImagingBBox null>>setpagedevice"
+*PageRegion DK1218/DK-1218 24mm Round: "<</PageSize[68.16 68.16]/ImagingBBox null>>setpagedevice"
+*PageRegion DK1219/DK-1219 12mm Round: "<</PageSize[34.08 34.08]/ImagingBBox null>>setpagedevice"
+*PageRegion DK1221/DK-1221 23x23mm Square: "<</PageSize[65.28 65.28]/ImagingBBox null>>setpagedevice"
+*PageRegion DK1240/DK-1240 102x51mm Large Multi-Purpose: "<</PageSize[288.0 143.04]/ImagingBBox null>>setpagedevice"
+*PageRegion DK1241/DK-1241 102x152mm Large Shipping: "<</PageSize[288.0 432.96]/ImagingBBox null>>setpagedevice"
+*PageRegion DK1247/DK-1247 103x164mm Large Shipping: "<</PageSize[293.76 465.84]/ImagingBBox null>>setpagedevice"
+*PageRegion W103_100mm/103 x 100mm continuous: "<</PageSize[293.76 283.46]/ImagingBBox null>>setpagedevice"
 *PageRegion W12_100mm/12 x 100mm continuous: "<</PageSize[34.02 283.46]/ImagingBBox null>>setpagedevice"
 *PageRegion W29_100mm/29 x 100mm continuous: "<</PageSize[82.2 283.46]/ImagingBBox null>>setpagedevice"
 *PageRegion W38_100mm/38 x 100mm continuous: "<</PageSize[107.72 283.46]/ImagingBBox null>>setpagedevice"
@@ -118,6 +157,19 @@
 *ImageableArea DK2212_62x100: "4.25 8.5 171.75 274.5"
 *ImageableArea DK2212_62x150: "4.25 8.5 171.75 416.5"
 *ImageableArea DK1201: "4.25 8.5 77.75 246.5"
+*ImageableArea DK1202: "4.32 8.4 171.36 274.56"
+*ImageableArea DK1203: "4.32 8.4 43.92 237.84"
+*ImageableArea DK1204: "4.32 8.4 43.92 144.24"
+*ImageableArea DK1207: "8.4 8.4 156.72 156.72"
+*ImageableArea DK1208: "4.32 8.4 103.44 246.24"
+*ImageableArea DK1209: "4.32 8.4 171.36 73.44"
+*ImageableArea DK1218: "5.76 5.76 62.4 62.4"
+*ImageableArea DK1219: "5.76 5.76 28.32 28.32"
+*ImageableArea DK1221: "8.4 8.4 56.88 56.88"
+*ImageableArea DK1240: "4.32 8.4 283.68 134.64"
+*ImageableArea DK1241: "4.32 17.28 283.68 415.68"
+*ImageableArea DK1247: "7.2 14.28 286.56 451.56"
+*ImageableArea W103_100mm: "7.2 8.5 286.56 274.96"
 *ImageableArea W12_100mm: "4.32 8.5 29.7 274.96"
 *ImageableArea W29_100mm: "4.32 8.5 77.88 274.96"
 *ImageableArea W38_100mm: "4.32 8.5 103.4 274.96"
@@ -131,6 +183,19 @@
 *PaperDimension DK2212_62x100: "176 283"
 *PaperDimension DK2212_62x150: "176 425"
 *PaperDimension DK1201: "82 255"
+*PaperDimension DK1202: "175.68 282.96"
+*PaperDimension DK1203: "48.24 246.24"
+*PaperDimension DK1204: "48.24 152.64"
+*PaperDimension DK1207: "165.12 165.12"
+*PaperDimension DK1208: "107.76 254.64"
+*PaperDimension DK1209: "175.68 81.84"
+*PaperDimension DK1218: "68.16 68.16"
+*PaperDimension DK1219: "34.08 34.08"
+*PaperDimension DK1221: "65.28 65.28"
+*PaperDimension DK1240: "288.0 143.04"
+*PaperDimension DK1241: "288.0 432.96"
+*PaperDimension DK1247: "293.76 465.84"
+*PaperDimension W103_100mm: "293.76 283.46"
 *PaperDimension W12_100mm: "34.02 283.46"
 *PaperDimension W29_100mm: "82.2 283.46"
 *PaperDimension W38_100mm: "107.72 283.46"
@@ -140,7 +205,7 @@
 
 *VariablePaperSize: True
 *CustomPageSize True: "pop pop pop <</PageSize[5 -2 roll]/ImagingBBox null>>setpagedevice"
-*ParamCustomPageSize Width: 1 points 34 289
+*ParamCustomPageSize Width: 1 points 34 294
 *ParamCustomPageSize Height: 2 points 82 2835
 *ParamCustomPageSize WidthOffset: 3 points 0 0
 *ParamCustomPageSize HeightOffset: 4 points 0 0

@@ -4,7 +4,9 @@ An open-source, 64-bit-clean CUPS driver for the **Brother QL-1060N**. It replac
 Brother's 32-bit LPR driver and CUPS wrapper. It needs only Debian packages:
 `python3`, `python3-pil`, `poppler-utils`, `cups`, `cups-filters`.
 
-Supported rolls:
+Supported rolls. The `Roll=` value is the roll's DK number without the dash.
+
+**Continuous tape** (any length, 25 mm minimum):
 
 | `Roll=`   | Width  | Rolls                                              | Printable width |
 |-----------|--------|----------------------------------------------------|-----------------|
@@ -13,17 +15,41 @@ Supported rolls:
 | `DK2225`  | 38 mm  | DK-2225                                            | 35.0 mm |
 | `DK2223`  | 50 mm  | DK-2223                                            | 46.9 mm |
 | `DKN5224` | 54 mm  | DK-N5224                                           | 50.0 mm |
-| `DK2205`  | 62 mm  | DK-2205 (all colours), DK-2212, DK-2113, DK-2606, DK-4205, DK-4605 | 58.9 mm |
+| `DK2205`  | 62 mm  | DK-2205 (all colors), DK-2212, DK-2113, DK-2606, DK-4205, DK-4605 | 58.9 mm |
 | `DK2243`  | 102 mm | DK-2243                                            | 98.6 mm |
-| `DK1201`  | 29 × 90 mm die-cut | DK-1201                                | 25.9 × 83.9 mm |
+| `DK2246`  | 103 mm | DK-2246                                            | 98.6 mm |
 
-All the continuous rolls print at any length, with a 25 mm minimum. `Roll=` also
-accepts the other DK numbers of a width, with or without the dash (`DK2212`,
-`DK-2606`, `DK2211` …). Rolls of the same width print identically, so the
-colour or material doesn't matter.
+`Roll=` also accepts the other DK numbers of a width, with or without the dash
+(`DK2212`, `DK-2606`, `DK2211` …). Rolls of the same width print identically, so
+the color or material doesn't matter.
 
-**Not supported by the QL-1060N hardware:** DK-2246 (103 mm, QL-1100 series
-only) and DK-2251 (black/red, QL-800 series only).
+**Die-cut labels** (fixed size; the page must match the label within 3 mm):
+
+| `Roll=`  | Label                            | Size          | Printable area   | gLabels template |
+|----------|----------------------------------|---------------|------------------|------------------|
+| `DK1201` | Standard address                 | 29 × 90 mm    | 25.9 × 83.9 mm   | built in |
+| `DK1202` | Shipping                         | 62 × 100 mm   | 58.9 × 93.9 mm   | built in |
+| `DK1203` | File folder                      | 17 × 87 mm    | 14.0 × 80.9 mm   | brother-glabels-templates |
+| `DK1204` | Multi-purpose                    | 17 × 54 mm    | 14.0 × 47.9 mm   | built in |
+| `DK1207` | CD/DVD film, round               | 58 mm Ø       | 52.3 mm Ø        | brother-glabels-templates |
+| `DK1208` | Large address                    | 38 × 90 mm    | 35.0 × 83.9 mm   | built in |
+| `DK1209` | Small address                    | 62 × 29 mm    | 58.9 × 22.9 mm   | brother-glabels-templates |
+| `DK1218` | Round                            | 24 mm Ø       | 20.0 mm Ø        | brother-glabels-templates |
+| `DK1219` | Round                            | 12 mm Ø       | 8.0 mm Ø         | brother-glabels-templates |
+| `DK1221` | Square                           | 23 × 23 mm    | 17.1 × 17.1 mm   | brother-glabels-templates |
+| `DK1240` | Large multi-purpose              | 102 × 51 mm   | 98.6 × 44.5 mm   | brother-glabels-templates |
+| `DK1241` | Large shipping                   | 102 × 152 mm  | 98.6 × 140.5 mm  | brother-glabels-templates |
+| `DK1247` | Large shipping                   | 103 × 164 mm  | 98.6 × 154.3 mm  | brother-glabels-templates |
+
+"Templates project" means the separate `brother-glabels-templates` collection;
+"built in" templates ship with gLabels. Die-cut designs can be portrait or
+landscape; landscape pages are rotated automatically.
+
+**Not supported by the QL-1060N hardware:** DK-2251 (black/red, QL-800 series only).
+
+Only 62 mm continuous and DK-1201 have been printed on the real printer.
+For the others, the geometry is cross-checked against Brother's own QL-1060N
+PPD; print one label to check placement the first time you load the roll.
 
 ## How it works
 
@@ -55,8 +81,8 @@ rows. `make test` re-encodes a job captured from P-touch Editor on macOS
 
 ```sh
 make test          # self-checks
-make deb           # -> brother-ql1060n-cups_1.2.0_all.deb
-sudo apt install ./brother-ql1060n-cups_1.2.0_all.deb
+make deb           # -> brother-ql1060n-cups_1.3.0_all.deb
+sudo apt install ./brother-ql1060n-cups_1.3.0_all.deb
 ```
 
 ## Create queues
@@ -93,7 +119,8 @@ doesn't fit the selected roll, and logs why in `/var/log/cups/error_log`.
    sudo lpadmin -p QL1060N -o Roll=DK2243        # e.g. now loaded: 102 mm DK-2243
    ```
 
-   For a die-cut roll, set the matching page size too:
+   For a die-cut roll, also set the page size, so print dialogs offer the right
+   size. It has the same name as the roll:
 
    ```sh
    sudo lpadmin -p QL1060N -o Roll=DK1201 -o PageSize=DK1201

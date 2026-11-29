@@ -1,5 +1,5 @@
 Package: brother-ql1060n-cups
-Version: 1.2.0
+Version: 1.3.0
 Architecture: all
 Maintainer: Local build <root@localhost>
 Section: text
@@ -10,4 +10,4 @@ Description: Open source CUPS driver for the Brother QL-1060N label printer
  QL-1060N.  Converts PDF, e.g. from glabels-3-batch, into the QL raster
  command language.  Supports DK-2212 (62mm continuous film) and DK-1201
  (29x90mm die-cut address labels).
-Installed-Size: 40
+Installed-Size: 52

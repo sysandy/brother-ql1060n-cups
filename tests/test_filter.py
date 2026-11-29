@@ -17,6 +17,7 @@ from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
 FILTER = os.path.join(HERE, "..", "brother-ql1060n")
 
+sys.dont_write_bytecode = True     # don't leave __pycache__ behind
 loader = importlib.machinery.SourceFileLoader("brql", FILTER)
 spec = importlib.util.spec_from_loader("brql", loader)
 brql = importlib.util.module_from_spec(spec)
@@ -139,6 +140,31 @@ for key, roll in brql.ROLLS.items():
         check("%-7s rejects a %dmm-wide page" % (key, round(other * 25.4 / 300)), False)
     except brql.FilterError:
         check("%-7s rejects a %dmm-wide page" % (key, round(other * 25.4 / 300)), True)
+
+# every die-cut roll: exact printable length, corner placement, media info
+for key, roll in brql.ROLLS.items():
+    if roll["mtype"] != brql.DIE_CUT:
+        continue
+    (tw, tl), (pw, pl) = roll["total"], roll["printable"]
+    hm, vm = (tw - pw) // 2, (tl - pl) // 2
+    page = Image.new("L", (tw, tl), 255)
+    page.putpixel((hm, vm), 0)                      # first printable dot
+    page.putpixel((hm + pw - 1, vm + pl - 1), 0)    # last printable dot
+    bm, rows = brql.page_to_bitmap(page, roll)
+    left = brql.HEAD_DOTS - pw - roll["offset_r"] - brql.MODEL_OFFSET_R
+    m = lambda x: brql.HEAD_DOTS - 1 - x
+    good = (rows == pl and 0 <= left and left + pw <= brql.HEAD_DOTS
+            and bm.getpixel((m(left), 0)) and bm.getpixel((m(left + pw - 1), pl - 1))
+            and sum(1 for v in bm.getdata() if v) == 2)
+    cmd = brql.page_commands(roll, rows, 0, True, True, bm)
+    good &= cmd[3:7] == bytes([0x8E, 0x0B, roll["tape_mm"][0], roll["tape_mm"][1]])
+    check("%-7s %3dx%-3dmm: %4dx%-4d dots at head %4d" % (key, *roll["tape_mm"], pw, pl, left),
+          good, "rows %d" % rows)
+    try:
+        brql.page_to_bitmap(Image.new("L", (tw, tl + 200), 255), roll)
+        check("%-7s rejects a page 17mm too long" % key, False)
+    except brql.FilterError:
+        check("%-7s rejects a page 17mm too long" % key, True)
 
 # old/alternative roll names, through the whole filter
 import subprocess, tempfile

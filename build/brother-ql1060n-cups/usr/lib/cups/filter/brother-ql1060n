@@ -55,6 +55,11 @@ def _endless(mm, total, printable, offset_r, name):
                 printable=(printable, 0), offset_r=offset_r, feed=35)
 
 
+def _diecut(tape_mm, total, printable, offset_r, name, feed=0):
+    return dict(name=name, mtype=DIE_CUT, tape_mm=tape_mm, total=total,
+                printable=printable, offset_r=offset_r, feed=feed)
+
+
 # Every continuous roll of the same width is printed identically, so there
 # is one entry per width.  Geometry from Brother's QL raster command
 # reference (as tabulated by brother_ql).  Not usable on the QL-1060N:
@@ -68,9 +73,22 @@ ROLLS = {
     "DK2205": _endless(62, 732, 696, 12,
                        "62mm continuous (DK-2205, DK-2212, DK-2113, DK-2606, DK-4205, DK-4605)"),
     "DK2243": _endless(102, 1200, 1164, 12, "102mm continuous (DK-2243)"),
-    "DK1201": dict(name="DK-1201 29x90mm address labels", mtype=DIE_CUT,
-                   tape_mm=(29, 90), total=(342, 1061), printable=(306, 991),
-                   offset_r=6, feed=0),
+    "DK2246": _endless(104, 1224, 1164, 12, "103mm continuous (DK-2246)"),
+
+    # Die-cut and round die-cut labels.
+    "DK1201": _diecut((29, 90), (342, 1061), (306, 991), 6, "DK-1201 29x90mm standard address"),
+    "DK1202": _diecut((62, 100), (732, 1179), (696, 1109), 12, "DK-1202 62x100mm shipping"),
+    "DK1203": _diecut((17, 87), (201, 1026), (165, 956), 0, "DK-1203 17x87mm file folder"),
+    "DK1204": _diecut((17, 54), (201, 636), (165, 566), 0, "DK-1204 17x54mm multi-purpose"),
+    "DK1207": _diecut((58, 58), (688, 688), (618, 618), 51, "DK-1207 58mm round CD/DVD film"),
+    "DK1208": _diecut((38, 90), (449, 1061), (413, 991), 12, "DK-1208 38x90mm large address"),
+    "DK1209": _diecut((62, 29), (732, 341), (696, 271), 12, "DK-1209 62x29mm small address"),
+    "DK1218": _diecut((24, 24), (284, 284), (236, 236), 42, "DK-1218 24mm round"),
+    "DK1219": _diecut((12, 12), (142, 142), (94, 94), 113, "DK-1219 12mm round", feed=35),
+    "DK1221": _diecut((23, 23), (272, 272), (202, 202), 42, "DK-1221 23x23mm square"),
+    "DK1240": _diecut((102, 51), (1200, 596), (1164, 526), 12, "DK-1240 102x51mm large multi-purpose"),
+    "DK1241": _diecut((102, 153), (1200, 1804), (1164, 1660), 12, "DK-1241 102x152mm large shipping"),
+    "DK1247": _diecut((104, 164), (1224, 1941), (1164, 1822), 12, "DK-1247 103x164mm large shipping"),
 }
 
 # Other DK numbers accepted for Roll=, mapped to the entry for their width.
@@ -130,8 +148,9 @@ def page_commands(roll, rows, page_index, last, cut, bitmap):
     """
     if bitmap.size[0] != HEAD_DOTS:
         raise FilterError("internal: bitmap width %d != %d" % (bitmap.size[0], HEAD_DOTS))
-    if not MIN_ROWS <= rows <= MAX_ROWS:
-        raise FilterError("label length %d dots outside %d..%d" % (rows, MIN_ROWS, MAX_ROWS))
+    min_rows = MIN_ROWS if roll["mtype"] == ENDLESS else 1
+    if not min_rows <= rows <= MAX_ROWS:
+        raise FilterError("label length %d dots outside %d..%d" % (rows, min_rows, MAX_ROWS))
 
     out = bytearray()
 
@@ -223,7 +242,8 @@ def page_to_bitmap(page, roll, dither=False, threshold=128, fit=False, extra_mar
         # that much from each end to keep the label the length of the page.
         vmargin = roll["feed"]
     hmargin = (tw - pw) // 2
-    page = page.crop((hmargin, vmargin, hmargin + pw, page.size[1] - vmargin))
+    bottom = vmargin + pl if roll["mtype"] == DIE_CUT else page.size[1] - vmargin
+    page = page.crop((hmargin, vmargin, hmargin + pw, bottom))
 
     if fit and roll["mtype"] == ENDLESS:
         ink = page.point(lambda v: 255 if v < threshold else 0).getbbox()
@@ -233,7 +253,7 @@ def page_to_bitmap(page, roll, dither=False, threshold=128, fit=False, extra_mar
             page = page.crop((0, top, pw, bottom))
 
     rows = page.size[1]
-    if rows < MIN_ROWS:
+    if rows < MIN_ROWS and roll["mtype"] == ENDLESS:
         page = fit_axis(page, 1, MIN_ROWS)   # pad very short labels
         rows = MIN_ROWS
     if rows > MAX_ROWS:

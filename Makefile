@@ -1,5 +1,5 @@
 PKG      := brother-ql1060n-cups
-VERSION  := 1.2.0
+VERSION  := 1.3.0
 DEB      := $(PKG)_$(VERSION)_all.deb
 STAGE    := build/$(PKG)
 
